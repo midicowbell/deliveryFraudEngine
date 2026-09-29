@@ -16,7 +16,7 @@ func NewCardCluster(repo repository.GraphRepository) *CardClusterRule {
 }
 
 func (r *CardClusterRule) Evaluate(ctx context.Context, order *domain.Order) (int, error) {
-	if order.CardToken == "" {
+	if order.CardToken == "" { // добавить ошибку для пустой сторки
 		return 0, nil
 	}
 
