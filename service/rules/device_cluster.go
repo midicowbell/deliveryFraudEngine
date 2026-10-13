@@ -7,15 +7,15 @@ import (
 	"fmt"
 )
 
-type DeviceRule struct {
+type DeviceClusterRule struct {
 	repo repository.GraphRepository
 }
 
-func NewDeviceRule(repo repository.GraphRepository) *DeviceRule {
-	return &DeviceRule{repo: repo}
+func NewDeviceClusterRule(repo repository.GraphRepository) *DeviceClusterRule {
+	return &DeviceClusterRule{repo: repo}
 }
 
-func (r *DeviceRule) Evaluate(ctx context.Context, order *domain.Order) (int, error) {
+func (r *DeviceClusterRule) Evaluate(ctx context.Context, order *domain.Order) (int, error) {
 	if order.DeviceFingerprint == "" {
 		return 0, nil // добавить ошибку для пустой сторки
 	}

@@ -1,1 +1,77 @@
 package postgres
+
+import (
+	"context"
+	"time"
+
+	"antifraud/domain"
+)
+
+func (r *GraphRepository) CountOtherUsersByCard(ctx context.Context, cardToken string, excludePhone string) (int, error) {
+	query := `
+		SELECT COUNT(DISTINCT user_phone)
+		FROM orders
+		WHERE card_token = $1 AND user_phone != $2
+	`
+	var count int
+	err := r.pool.QueryRow(ctx, query, cardToken, excludePhone).Scan(&count)
+	if err != nil {
+		return 0, err
+	}
+
+	return count, nil
+
+}
+func (r *GraphRepository) CountOtherUsersByDevice(ctx context.Context, deviceFingerprint string, excludePhone string) (int, error) {
+	query := `
+		SELECT COUNT(DISTINCT user_phone)
+		FROM orders
+		WHERE device_fingerprint = $1 AND user_phone != $2
+	`
+
+	var count int
+	err := r.pool.QueryRow(ctx, query, deviceFingerprint, excludePhone).Scan(&count)
+	if err != nil {
+		return 0, err
+	}
+
+	return count, nil
+}
+
+func (r *GraphRepository) CountOrdersByBuilding(ctx context.Context, buildingHash string, since time.Duration) (int, error) {
+	query := `
+		SELECT COUNT(id)
+		FROM orders
+		WHERE building_hash = $1 AND created_at >= $2
+	`
+
+	thresholdTime := time.Now().Add(-since)
+
+	var count int
+	err := r.pool.QueryRow(ctx, query, buildingHash, thresholdTime).Scan(&count)
+	if err != nil {
+		return 0, err
+	}
+
+	return count, nil
+}
+
+func (r *GraphRepository) SaveOrder(ctx context.Context, order *domain.Order) error {
+	query := `
+		INSERT INTO orders (id, user_phone, card_token, device_fingerprint, building_hash, created_at)
+		VALUES ($1, $2, $3, $4, $5, $6)
+	`
+
+	_, err := r.pool.Exec(
+		ctx,
+		query,
+		order.ID,
+		order.UserNumber,
+		order.CardToken,
+		order.DeviceFingerprint,
+		order.BuildingHash,
+		order.CreatedAt,
+	)
+
+	return err
+}
