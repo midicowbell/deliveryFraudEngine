@@ -2,6 +2,9 @@ package service
 
 import (
 	"antifraud/domain"
+	"context"
+	"sync"
+	"time"
 )
 
 type ruleOutcome struct {
@@ -17,5 +20,63 @@ type Engine struct {
 func NewEngine(rules []domain.Rule) *Engine {
 	return &Engine{
 		rules: rules,
+	}
+}
+func (e *Engine) buildResult(score int, ruleResults map[string]int) *domain.EvaluationResult {
+	var verdict domain.Verdict
+	switch {
+	case score >= 70:
+		verdict = domain.VerdictReject
+	case score >= 30:
+		verdict = domain.VerdictReview
+	default:
+		verdict = domain.VerdictAllow
+	}
+	return &domain.EvaluationResult{
+		Verdict:     verdict,
+		RiskScore:   score,
+		RuleResults: ruleResults,
+	}
+}
+func (e *Engine) Evaluate(ctx context.Context, order *domain.Order) (*domain.EvaluationResult, error) {
+	ctxTimeout, cancel := context.WithTimeout(ctx, 30*time.Millisecond)
+	defer cancel()
+	resultsChan := make(chan ruleOutcome, len(e.rules))
+	wg := sync.WaitGroup{}
+
+	for _, rule := range e.rules {
+		wg.Add(1)
+		go func(r domain.Rule) {
+			defer wg.Done()
+			score, err := r.Evaluate(ctxTimeout, order)
+			resultsChan <- ruleOutcome{
+				ruleName: r.Name(),
+				score:    score,
+				err:      err,
+			}
+		}(rule)
+	}
+	go func() {
+		wg.Wait()
+		close(resultsChan)
+	}()
+	totalScore := 0
+	ruleResults := make(map[string]int)
+	for {
+		select {
+		case outcome, ok := <-resultsChan:
+			if !ok {
+				return e.buildResult(totalScore, ruleResults), nil
+			}
+			if outcome.err != nil {
+				continue
+			}
+			if outcome.score > 0 {
+				totalScore += outcome.score
+				ruleResults[outcome.ruleName] = outcome.score
+			}
+		case <-ctxTimeout.Done():
+			return e.buildResult(totalScore, ruleResults), ctxTimeout.Err()
+		}
 	}
 }
