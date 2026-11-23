@@ -11,8 +11,12 @@ type CardClusterRule struct {
 	repo repository.GraphRepository
 }
 
-func NewCardCluster(repo repository.GraphRepository) *CardClusterRule {
+func NewCardClusterRule(repo repository.GraphRepository) *CardClusterRule {
 	return &CardClusterRule{repo: repo}
+}
+
+func (r *CardClusterRule) Name() string {
+	return "card_cluster"
 }
 
 func (r *CardClusterRule) Evaluate(ctx context.Context, order *domain.Order) (int, error) {
@@ -22,7 +26,7 @@ func (r *CardClusterRule) Evaluate(ctx context.Context, order *domain.Order) (in
 
 	othUserCount, err := r.repo.CountOtherUsersByCard(ctx, order.CardToken, order.UserNumber)
 	if err != nil {
-		return 0, fmt.Errorf("failed to evalute card token")
+		return 0, fmt.Errorf("failed to evalute card token %w", err)
 	}
 
 	switch {

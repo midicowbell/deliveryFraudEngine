@@ -7,6 +7,6 @@ type Order struct {
 	UserNumber        string    `json:"user_number"`
 	CardToken         string    `json:"card_token"`
 	DeviceFingerprint string    `json:"device_fingerprint"`
-	BuildingHash      string    `json:"buildinghash"`
+	BuildingHash      string    `json:"building_hash"`
 	CreatedAt         time.Time `json:"created_at"`
 }

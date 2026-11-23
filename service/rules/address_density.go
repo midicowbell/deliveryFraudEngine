@@ -12,10 +12,14 @@ type AddressClusterRule struct {
 	repo repository.GraphRepository
 }
 
-func NewAddressClustreRule(repo repository.GraphRepository) *AddressClusterRule {
+func NewAddressClusterRule(repo repository.GraphRepository) *AddressClusterRule {
 	return &AddressClusterRule{
 		repo: repo,
 	}
+}
+
+func (r *AddressClusterRule) Name() string {
+	return "address_density"
 }
 
 func (r *AddressClusterRule) Evaluate(ctx context.Context, order *domain.Order) (int, error) {
@@ -25,15 +29,15 @@ func (r *AddressClusterRule) Evaluate(ctx context.Context, order *domain.Order) 
 	window := 1 * time.Hour
 	othCountUser, err := r.repo.CountOrdersByBuilding(ctx, order.BuildingHash, window)
 	if err != nil {
-		return 0, fmt.Errorf("failed to evalute addres")
+		return 0, fmt.Errorf("failed to evalute addres %w", err)
 	}
 
 	switch {
 	case othCountUser >= 8:
 		return 70, nil
-	case othCountUser == 5:
+	case othCountUser >= 5:
 		return 50, nil
-	case othCountUser == 3:
+	case othCountUser >= 3:
 		return 20, nil
 	default:
 		return 0, nil

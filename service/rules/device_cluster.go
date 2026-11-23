@@ -15,6 +15,10 @@ func NewDeviceClusterRule(repo repository.GraphRepository) *DeviceClusterRule {
 	return &DeviceClusterRule{repo: repo}
 }
 
+func (r *DeviceClusterRule) Name() string {
+	return "device_cluster"
+}
+
 func (r *DeviceClusterRule) Evaluate(ctx context.Context, order *domain.Order) (int, error) {
 	if order.DeviceFingerprint == "" {
 		return 0, nil // добавить ошибку для пустой сторки
@@ -22,7 +26,7 @@ func (r *DeviceClusterRule) Evaluate(ctx context.Context, order *domain.Order) (
 
 	othUserCount, err := r.repo.CountOtherUsersByDevice(ctx, order.DeviceFingerprint, order.UserNumber)
 	if err != nil {
-		return 0, fmt.Errorf("failed to evalute fingerprint")
+		return 0, fmt.Errorf("failed to evalute fingerprint: %w", err)
 	}
 
 	switch {

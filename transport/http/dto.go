@@ -1,8 +1,9 @@
 package http
 
 import (
-	"antifraud/domain"
 	"time"
+
+	"antifraud/domain"
 )
 
 type EvaluateResponse struct {
@@ -12,12 +13,11 @@ type EvaluateResponse struct {
 }
 
 type EvaluateRequest struct {
-	OrderID           string  `json:"order_id"`
-	UserID            string  `json:"user_id"`
-	CardHash          string  `json:"card_hash"`
-	DeviceFingerprint string  `json:"device_fingerprint"`
-	BuildingHash      string  `json:"building_hash"`
-	Amount            float64 `json:"amount"`
+	OrderID           string `json:"order_id"`
+	UserID            string `json:"user_id"`
+	CardHash          string `json:"card_hash"`
+	DeviceFingerprint string `json:"device_fingerprint"`
+	BuildingHash      string `json:"building_hash"`
 }
 
 func (r *EvaluateRequest) ToOrder() *domain.Order {
@@ -27,6 +27,6 @@ func (r *EvaluateRequest) ToOrder() *domain.Order {
 		CardToken:         r.CardHash,
 		DeviceFingerprint: r.DeviceFingerprint,
 		BuildingHash:      r.BuildingHash,
-		CreatedAt:         time.Now(),
+		CreatedAt:         time.Now().UTC(),
 	}
 }

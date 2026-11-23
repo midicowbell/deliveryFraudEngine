@@ -1,11 +1,22 @@
 package hasher
 
-import "strings"
+import (
+	"strings"
+
+	"antifraud/domain"
+)
 
 type Normalizer struct{}
 
 func NewNormalizer() *Normalizer {
 	return &Normalizer{}
+}
+
+func (n *Normalizer) NormalizeOrder(order *domain.Order) {
+	order.UserNumber = n.NormalizePhone(order.UserNumber)
+	order.CardToken = n.NormalizeHash(order.CardToken)
+	order.DeviceFingerprint = n.NormalizeHash(order.DeviceFingerprint)
+	order.BuildingHash = n.NormalizeHash(order.BuildingHash)
 }
 
 func (n *Normalizer) NormalizePhone(userPhone string) string {
@@ -14,7 +25,7 @@ func (n *Normalizer) NormalizePhone(userPhone string) string {
 
 	for i := 0; i < len(userPhone); i++ {
 		b := userPhone[i]
-		if b >= '1' && b <= '9' {
+		if b >= '0' && b <= '9' {
 			sb.WriteByte(b)
 		}
 	}
@@ -26,8 +37,12 @@ func (n *Normalizer) NormalizePhone(userPhone string) string {
 	}
 
 	if len(digits) == 10 {
-		return "7" + digits[1:]
+		return "7" + digits
 	}
 
 	return digits
+}
+
+func (n *Normalizer) NormalizeHash(hash string) string {
+	return strings.ToLower(strings.TrimSpace(hash))
 }
