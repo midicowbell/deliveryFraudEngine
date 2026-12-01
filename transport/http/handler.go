@@ -1,1 +1,92 @@
 package http
+
+import (
+	"encoding/json"
+	"log/slog"
+	"net/http"
+	"time"
+
+	"antifraud/hasher"
+	"antifraud/repository"
+	"antifraud/service"
+)
+
+type Handler struct {
+	engine     *service.Engine
+	normalizer *hasher.Normalizer
+	repo       repository.GraphRepository
+	logger     *slog.Logger
+}
+
+func NewHandler(engine *service.Engine, normalizer *hasher.Normalizer,
+	repo repository.GraphRepository,
+	logger *slog.Logger) *Handler {
+	return &Handler{
+		engine:     engine,
+		normalizer: normalizer,
+		repo:       repo,
+		logger:     logger,
+	}
+}
+
+func (h *Handler) EvaluateOrder(w http.ResponseWriter, r *http.Request) {
+	start := time.Now()
+
+	var req EvaluateRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		h.logger.Warn("failed to decode request body", slog.String("error", err.Error()))
+		h.writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid json payload"})
+		return
+	}
+
+	if req.OrderID == "" || req.UserID == "" {
+		h.writeJSON(w, http.StatusBadRequest, map[string]string{"error": "order_id and user_id are required"})
+		return
+	}
+
+	order := req.ToOrder()
+	h.normalizer.NormalizeOrder(order)
+
+	result, err := h.engine.Evaluate(r.Context(), order)
+	if err != nil {
+		h.logger.Warn("engine evaluation finished with warning",
+			slog.String("order_id", order.ID),
+			slog.String("error", err.Error()),
+		)
+	}
+
+	if err := h.repo.SaveOrder(r.Context(), order); err != nil {
+		h.logger.Error("failed to save order to graph",
+			slog.String("order_id", order.ID),
+			slog.String("error", err.Error()),
+		)
+	}
+
+	resp := EvaluateResponse{
+		Verdict:     string(result.Verdict),
+		RiskScore:   result.RiskScore,
+		RuleResults: result.RuleResults,
+	}
+
+	h.logger.Info("order evaluated",
+		slog.String("order_id", order.ID),
+		slog.String("verdict", resp.Verdict),
+		slog.Int("risk_score", resp.RiskScore),
+		slog.Int64("latency_ms", time.Since(start).Milliseconds()),
+	)
+
+	h.writeJSON(w, http.StatusOK, resp)
+}
+
+func (h *Handler) writeJSON(w http.ResponseWriter, status int, data any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+
+	if err := json.NewEncoder(w).Encode(data); err != nil {
+		h.logger.Error("failed to encode json response", slog.String("error", err.Error()))
+	}
+}
+
+func (h *Handler) HealthCheck(w http.ResponseWriter, r *http.Request) {
+	h.writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+}
