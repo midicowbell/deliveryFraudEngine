@@ -19,4 +19,6 @@ type GraphRepository interface {
 
 	// сохраняет оформленный заказ в граф для будущих проверок
 	SaveOrder(ctx context.Context, order *domain.Order) error
+	// сохраняет вердикты по заказам
+	SaveEvaluation(ctx context.Context, orderID string, result *domain.EvaluationResult) error
 }

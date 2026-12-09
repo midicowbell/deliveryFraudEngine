@@ -75,3 +75,20 @@ func (r *GraphRepository) SaveOrder(ctx context.Context, order *domain.Order) er
 
 	return err
 }
+
+func (r *GraphRepository) SaveEvaluation(ctx context.Context, orderID string, result *domain.EvaluationResult) error {
+	query := `
+		INSERT INTO evaluations(order_id, verdict, risk_score, rule_results)
+		VALUES($1, $2, $3, $4)
+	`
+	_, err := r.pool.Exec(
+		ctx,
+		query,
+		orderID,
+		string(result.Verdict),
+		result.RiskScore,
+		result.RuleResults,
+	)
+
+	return err
+}

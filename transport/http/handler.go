@@ -68,6 +68,13 @@ func (h *Handler) EvaluateOrder(w http.ResponseWriter, r *http.Request) {
 		RuleResults: result.RuleResults,
 	}
 
+	if err := h.repo.SaveEvaluation(r.Context(), order.ID, result); err != nil {
+		h.logger.Error("failed to save results to evaluations",
+			slog.String("order_id", order.ID),
+			slog.String("error", err.Error()),
+		)
+	}
+
 	h.logger.Info("order evaluated",
 		slog.String("order_id", order.ID),
 		slog.String("verdict", resp.Verdict),
