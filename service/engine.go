@@ -22,7 +22,7 @@ func NewEngine(rules []domain.Rule) *Engine {
 		rules: rules,
 	}
 }
-func (e *Engine) buildResult(score int, ruleResults map[string]int) *domain.EvaluationResult {
+func (e *Engine) buildResult(score int, ruleResults map[string]int, incomplete bool) *domain.EvaluationResult {
 	var verdict domain.Verdict
 	switch {
 	case score >= 70:
@@ -32,6 +32,11 @@ func (e *Engine) buildResult(score int, ruleResults map[string]int) *domain.Eval
 	default:
 		verdict = domain.VerdictAllow
 	}
+
+	if incomplete && verdict == domain.VerdictAllow {
+		verdict = domain.VerdictReview
+	}
+
 	return &domain.EvaluationResult{
 		Verdict:     verdict,
 		RiskScore:   score,
@@ -41,6 +46,7 @@ func (e *Engine) buildResult(score int, ruleResults map[string]int) *domain.Eval
 func (e *Engine) Evaluate(ctx context.Context, order *domain.Order) (*domain.EvaluationResult, error) {
 	ctxTimeout, cancel := context.WithTimeout(ctx, 30*time.Millisecond)
 	defer cancel()
+	failed := false
 	resultsChan := make(chan ruleOutcome, len(e.rules))
 	wg := sync.WaitGroup{}
 
@@ -66,9 +72,10 @@ func (e *Engine) Evaluate(ctx context.Context, order *domain.Order) (*domain.Eva
 		select {
 		case outcome, ok := <-resultsChan:
 			if !ok {
-				return e.buildResult(totalScore, ruleResults), nil
+				return e.buildResult(totalScore, ruleResults, failed), nil
 			}
 			if outcome.err != nil {
+				failed = true
 				continue
 			}
 			if outcome.score > 0 {
@@ -76,7 +83,8 @@ func (e *Engine) Evaluate(ctx context.Context, order *domain.Order) (*domain.Eva
 				ruleResults[outcome.ruleName] = outcome.score
 			}
 		case <-ctxTimeout.Done():
-			return e.buildResult(totalScore, ruleResults), ctxTimeout.Err()
+			failed = true
+			return e.buildResult(totalScore, ruleResults, failed), ctxTimeout.Err()
 		}
 	}
 }
