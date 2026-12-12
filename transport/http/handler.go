@@ -47,6 +47,14 @@ func (h *Handler) EvaluateOrder(w http.ResponseWriter, r *http.Request) {
 	order := req.ToOrder()
 	h.normalizer.NormalizeOrder(order)
 
+	if len(order.UserNumber) != 11 || order.UserNumber[0] != '7' {
+		h.logger.Error("invalid user_id: expected phone number",
+			slog.String("order_id", order.ID),
+		)
+		h.writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid user_id: expected phone number"})
+		return
+	}
+
 	result, err := h.engine.Evaluate(r.Context(), order)
 	if err != nil {
 		h.logger.Warn("engine evaluation finished with warning",

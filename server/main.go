@@ -43,7 +43,7 @@ func main() {
 	router := transhttp.NewRouter(handler, cfg.EngineTimeout)
 
 	srv := &http.Server{
-		Addr:         ":" + cfg.HTTPort,
+		Addr:         ":" + cfg.HTTPPort,
 		Handler:      router,
 		ReadTimeout:  cfg.ReadTimeout,
 		WriteTimeout: cfg.WriteTimeout,

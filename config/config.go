@@ -8,21 +8,21 @@ import (
 	"time"
 )
 
-type Confing struct {
+type Config struct {
 	Env           string
-	HTTPort       string
+	HTTPPort      string
 	PostgresDSN   string
 	EngineTimeout time.Duration
 	ReadTimeout   time.Duration
 	WriteTimeout  time.Duration
 }
 
-func Load() *Confing {
+func Load() *Config {
 	loadDotEnv(".env")
 
-	return &Confing{
-		Env:           getEnv("APP_ENV", "LOCAL"),
-		HTTPort:       getEnv("HTTP_PORT", "8080"),
+	return &Config{
+		Env:           getEnv("APP_ENV", "local"),
+		HTTPPort:      getEnv("HTTP_PORT", "8080"),
 		PostgresDSN:   getEnv("POSTGRES_DSN", "postgres://postgres:postgres@localhost:5432/antifraud?sslmode=disable"),
 		EngineTimeout: getEnvDuration("HTTP_TIMEOUT_MS", 50),
 		ReadTimeout:   getEnvDurationSec("HTTP_READ_TIMEOUT_SEC", 5),
