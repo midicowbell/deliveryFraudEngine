@@ -37,10 +37,10 @@ func main() {
 
 	fraudRules := []domain.Rule{rules.NewCardClusterRule(repo), rules.NewDeviceClusterRule(repo), rules.NewAddressClusterRule(repo)}
 
-	engine := service.NewEngine(fraudRules)
+	engine := service.NewEngine(fraudRules, cfg.EngineTimeout)
 	handler := transhttp.NewHandler(engine, hasher.NewNormalizer(), repo, logger)
 
-	router := transhttp.NewRouter(handler, cfg.EngineTimeout)
+	router := transhttp.NewRouter(handler, cfg.RequestTimeout)
 
 	srv := &http.Server{
 		Addr:         ":" + cfg.HTTPPort,

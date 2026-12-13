@@ -9,24 +9,26 @@ import (
 )
 
 type Config struct {
-	Env           string
-	HTTPPort      string
-	PostgresDSN   string
-	EngineTimeout time.Duration
-	ReadTimeout   time.Duration
-	WriteTimeout  time.Duration
+	Env            string
+	HTTPPort       string
+	PostgresDSN    string
+	EngineTimeout  time.Duration
+	RequestTimeout time.Duration
+	ReadTimeout    time.Duration
+	WriteTimeout   time.Duration
 }
 
 func Load() *Config {
 	loadDotEnv(".env")
 
 	return &Config{
-		Env:           getEnv("APP_ENV", "local"),
-		HTTPPort:      getEnv("HTTP_PORT", "8080"),
-		PostgresDSN:   getEnv("POSTGRES_DSN", "postgres://postgres:postgres@localhost:5432/antifraud?sslmode=disable"),
-		EngineTimeout: getEnvDuration("HTTP_TIMEOUT_MS", 50),
-		ReadTimeout:   getEnvDurationSec("HTTP_READ_TIMEOUT_SEC", 5),
-		WriteTimeout:  getEnvDurationSec("HTTP_WRITE_TIMEOUT_SEC", 5),
+		Env:            getEnv("APP_ENV", "local"),
+		HTTPPort:       getEnv("HTTP_PORT", "8080"),
+		PostgresDSN:    getEnv("POSTGRES_DSN", "postgres://postgres:postgres@localhost:5432/antifraud?sslmode=disable"),
+		EngineTimeout:  getEnvDuration("HTTP_TIMEOUT_MS", 30),
+		RequestTimeout: getEnvDuration("ENGINE_TIMEOUT_MS", 2000),
+		ReadTimeout:    getEnvDurationSec("HTTP_READ_TIMEOUT_SEC", 5),
+		WriteTimeout:   getEnvDurationSec("HTTP_WRITE_TIMEOUT_SEC", 5),
 	}
 }
 

@@ -14,12 +14,14 @@ type ruleOutcome struct {
 }
 
 type Engine struct {
-	rules []domain.Rule
+	rules   []domain.Rule
+	timeout time.Duration
 }
 
-func NewEngine(rules []domain.Rule) *Engine {
+func NewEngine(rules []domain.Rule, timeout time.Duration) *Engine {
 	return &Engine{
-		rules: rules,
+		rules:   rules,
+		timeout: timeout,
 	}
 }
 func (e *Engine) buildResult(score int, ruleResults map[string]int, incomplete bool) *domain.EvaluationResult {
@@ -44,7 +46,7 @@ func (e *Engine) buildResult(score int, ruleResults map[string]int, incomplete b
 	}
 }
 func (e *Engine) Evaluate(ctx context.Context, order *domain.Order) (*domain.EvaluationResult, error) {
-	ctxTimeout, cancel := context.WithTimeout(ctx, 30*time.Millisecond)
+	ctxTimeout, cancel := context.WithTimeout(ctx, e.timeout)
 	defer cancel()
 	failed := false
 	resultsChan := make(chan ruleOutcome, len(e.rules))
