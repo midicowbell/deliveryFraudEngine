@@ -20,7 +20,7 @@ func (r *CardClusterRule) Name() string {
 }
 
 func (r *CardClusterRule) Evaluate(ctx context.Context, order *domain.Order) (int, error) {
-	if order.CardToken == "" { // добавить ошибку для пустой сторки
+	if order.CardToken == "" {
 		return 0, nil
 	}
 

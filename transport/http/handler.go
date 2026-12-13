@@ -55,6 +55,15 @@ func (h *Handler) EvaluateOrder(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if order.CardToken == "" || order.DeviceFingerprint == "" || order.BuildingHash == "" {
+		h.logger.Warn("invalid card_token, building_hash, device_fingerprint: variables are empty",
+			slog.String("order_id", order.ID),
+		)
+
+		h.writeJSON(w, http.StatusBadRequest, map[string]string{"error": "card_hash, device_fingerprint and building_hash are required"})
+		return
+	}
+
 	result, err := h.engine.Evaluate(r.Context(), order)
 	if err != nil {
 		h.logger.Warn("engine evaluation finished with warning",

@@ -21,7 +21,7 @@ func (r *DeviceClusterRule) Name() string {
 
 func (r *DeviceClusterRule) Evaluate(ctx context.Context, order *domain.Order) (int, error) {
 	if order.DeviceFingerprint == "" {
-		return 0, nil // добавить ошибку для пустой сторки
+		return 0, nil
 	}
 
 	othUserCount, err := r.repo.CountOtherUsersByDevice(ctx, order.DeviceFingerprint, order.UserNumber)

@@ -24,7 +24,7 @@ func (r *AddressClusterRule) Name() string {
 
 func (r *AddressClusterRule) Evaluate(ctx context.Context, order *domain.Order) (int, error) {
 	if order.BuildingHash == "" {
-		return 0, nil // добаивть структуру ошибки
+		return 0, nil
 	}
 	window := 1 * time.Hour
 	othCountUser, err := r.repo.CountOrdersByBuilding(ctx, order.BuildingHash, window)
