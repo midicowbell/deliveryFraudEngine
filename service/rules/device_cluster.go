@@ -5,6 +5,7 @@ import (
 	"antifraud/repository"
 	"context"
 	"fmt"
+	"time"
 )
 
 type DeviceClusterRule struct {
@@ -24,9 +25,9 @@ func (r *DeviceClusterRule) Evaluate(ctx context.Context, order *domain.Order) (
 		return 0, nil
 	}
 
-	othUserCount, err := r.repo.CountOtherUsersByDevice(ctx, order.DeviceFingerprint, order.UserNumber)
+	othUserCount, err := r.repo.CountOtherUsersByDevice(ctx, order.DeviceFingerprint, order.UserNumber, 30*24*time.Hour)
 	if err != nil {
-		return 0, fmt.Errorf("failed to evalute fingerprint: %w", err)
+		return 0, fmt.Errorf("failed to evaluate fingerprint: %w", err)
 	}
 
 	switch {

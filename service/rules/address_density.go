@@ -29,7 +29,7 @@ func (r *AddressClusterRule) Evaluate(ctx context.Context, order *domain.Order) 
 	window := 1 * time.Hour
 	othCountUser, err := r.repo.CountOrdersByBuilding(ctx, order.BuildingHash, window)
 	if err != nil {
-		return 0, fmt.Errorf("failed to evalute addres %w", err)
+		return 0, fmt.Errorf("failed to evaluate address: %w", err)
 	}
 
 	switch {

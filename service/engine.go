@@ -25,6 +25,7 @@ func NewEngine(rules []domain.Rule, timeout time.Duration) *Engine {
 	}
 }
 func (e *Engine) buildResult(score int, ruleResults map[string]int, incomplete bool) *domain.EvaluationResult {
+	score = min(score, 100)
 	var verdict domain.Verdict
 	switch {
 	case score >= 70:

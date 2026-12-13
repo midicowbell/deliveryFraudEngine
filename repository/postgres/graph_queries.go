@@ -11,14 +11,16 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-func (r *GraphRepository) CountOtherUsersByCard(ctx context.Context, cardToken string, excludePhone string) (int, error) {
+func (r *GraphRepository) CountOtherUsersByCard(ctx context.Context, cardToken string, excludePhone string, since time.Duration) (int, error) {
 	query := `
 		SELECT COUNT(DISTINCT user_phone)
 		FROM orders
-		WHERE card_token = $1 AND user_phone != $2
+		WHERE card_token = $1 AND user_phone != $2 AND created_at >= $3
 	`
+	thresholdTime := time.Now().Add(-since)
+
 	var count int
-	err := r.pool.QueryRow(ctx, query, cardToken, excludePhone).Scan(&count)
+	err := r.pool.QueryRow(ctx, query, cardToken, excludePhone, thresholdTime).Scan(&count)
 	if err != nil {
 		return 0, err
 	}
@@ -26,15 +28,16 @@ func (r *GraphRepository) CountOtherUsersByCard(ctx context.Context, cardToken s
 	return count, nil
 
 }
-func (r *GraphRepository) CountOtherUsersByDevice(ctx context.Context, deviceFingerprint string, excludePhone string) (int, error) {
+func (r *GraphRepository) CountOtherUsersByDevice(ctx context.Context, deviceFingerprint string, excludePhone string, since time.Duration) (int, error) {
 	query := `
 		SELECT COUNT(DISTINCT user_phone)
 		FROM orders
-		WHERE device_fingerprint = $1 AND user_phone != $2
+		WHERE device_fingerprint = $1 AND user_phone != $2 AND created_at >= $3
 	`
+	thresholdTime := time.Now().Add(-since)
 
 	var count int
-	err := r.pool.QueryRow(ctx, query, deviceFingerprint, excludePhone).Scan(&count)
+	err := r.pool.QueryRow(ctx, query, deviceFingerprint, excludePhone, thresholdTime).Scan(&count)
 	if err != nil {
 		return 0, err
 	}
@@ -103,4 +106,8 @@ func (r *GraphRepository) SaveEvaluation(ctx context.Context, orderID string, re
 	)
 
 	return err
+}
+
+func (r *GraphRepository) Ping(ctx context.Context) error {
+	return r.pool.Ping(ctx)
 }

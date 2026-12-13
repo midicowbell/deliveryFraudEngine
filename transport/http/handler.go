@@ -1,6 +1,7 @@
 package http
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"log/slog"
@@ -121,5 +122,12 @@ func (h *Handler) writeJSON(w http.ResponseWriter, status int, data any) {
 }
 
 func (h *Handler) HealthCheck(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), time.Second)
+	defer cancel()
+	if err := h.repo.Ping(ctx); err != nil {
+		h.logger.Error("health check failed", slog.String("error", err.Error()))
+		h.writeJSON(w, http.StatusServiceUnavailable, map[string]string{"status": "error"})
+		return
+	}
 	h.writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }

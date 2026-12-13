@@ -5,6 +5,7 @@ import (
 	"antifraud/repository"
 	"context"
 	"fmt"
+	"time"
 )
 
 type CardClusterRule struct {
@@ -24,9 +25,9 @@ func (r *CardClusterRule) Evaluate(ctx context.Context, order *domain.Order) (in
 		return 0, nil
 	}
 
-	othUserCount, err := r.repo.CountOtherUsersByCard(ctx, order.CardToken, order.UserNumber)
+	othUserCount, err := r.repo.CountOtherUsersByCard(ctx, order.CardToken, order.UserNumber, 30*24*time.Hour)
 	if err != nil {
-		return 0, fmt.Errorf("failed to evalute card token %w", err)
+		return 0, fmt.Errorf("failed to evaluate card token: %w", err)
 	}
 
 	switch {
