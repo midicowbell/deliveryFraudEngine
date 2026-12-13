@@ -2,10 +2,12 @@ package http
 
 import (
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"time"
 
+	"antifraud/domain"
 	"antifraud/hasher"
 	"antifraud/repository"
 	"antifraud/service"
@@ -73,6 +75,13 @@ func (h *Handler) EvaluateOrder(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.repo.SaveOrder(r.Context(), order); err != nil {
+		if errors.Is(err, domain.ErrOrderExists) {
+			h.logger.Warn("duplicate order",
+				slog.String("order_id", order.ID),
+			)
+			h.writeJSON(w, http.StatusConflict, map[string]string{"error": "order already exists"})
+			return
+		}
 		h.logger.Error("failed to save order to graph",
 			slog.String("order_id", order.ID),
 			slog.String("error", err.Error()),

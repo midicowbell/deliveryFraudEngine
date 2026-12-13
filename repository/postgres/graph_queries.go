@@ -2,9 +2,13 @@ package postgres
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"time"
 
 	"antifraud/domain"
+
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 func (r *GraphRepository) CountOtherUsersByCard(ctx context.Context, cardToken string, excludePhone string) (int, error) {
@@ -73,7 +77,15 @@ func (r *GraphRepository) SaveOrder(ctx context.Context, order *domain.Order) er
 		order.CreatedAt,
 	)
 
-	return err
+	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			return fmt.Errorf("%w: %s", domain.ErrOrderExists, order.ID)
+		}
+		return err
+	}
+	return nil
+
 }
 
 func (r *GraphRepository) SaveEvaluation(ctx context.Context, orderID string, result *domain.EvaluationResult) error {
